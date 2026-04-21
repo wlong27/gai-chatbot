@@ -23,7 +23,7 @@ jsonschema-specifications==2025.4.1
 markupsafe==3.0.2
 narwhals==1.40.0
 numpy==2.0.2
-openai==1.81.0
+google-adk
 packaging==24.2
 pandas==2.2.3
 pillow==11.2.1

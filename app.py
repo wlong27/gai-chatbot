@@ -1,48 +1,61 @@
+import asyncio
 import streamlit as st
-from openai import OpenAI
 from dotenv import load_dotenv
-import os
+from google.adk.agents import Agent
+from google.adk.runners import Runner
+from google.adk.sessions import InMemorySessionService
+from google.genai import types
 
-# Load environment variables from .env file
 load_dotenv()
 
-# Initialize OpenAI client
-client = OpenAI()  # It will automatically use OPENAI_API_KEY from environment
+APP_NAME = "gai-chatbot"
+USER_ID = "user"
+
+agent = Agent(
+    name="chatbot",
+    model="gemini-2.0-flash",
+    instruction="You are a helpful assistant.",
+)
+
+session_service = InMemorySessionService()
+runner = Runner(agent=agent, app_name=APP_NAME, session_service=session_service)
 
 st.title("💬 LLM Chatbot")
 
-# Initialize chat history
+if "session_id" not in st.session_state:
+    session = asyncio.run(session_service.create_session(app_name=APP_NAME, user_id=USER_ID))
+    st.session_state.session_id = session.id
+
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-def generate_response(prompt):
-    response = client.chat.completions.create(
-        model="gpt-3.5-turbo",
-        messages=[
-            {"role": "system", "content": "You are a helpful assistant."},
-            {"role": "user", "content": prompt}
-        ]
-    )
-    return response.choices[0].message.content.strip()
 
-# Display chat messages from history
+async def _run(prompt: str) -> str:
+    content = types.Content(role="user", parts=[types.Part(text=prompt)])
+    async for event in runner.run_async(
+        user_id=USER_ID,
+        session_id=st.session_state.session_id,
+        new_message=content,
+    ):
+        if event.is_final_response():
+            return event.content.parts[0].text
+    return ""
+
+
+def generate_response(prompt: str) -> str:
+    return asyncio.run(_run(prompt))
+
+
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
 
-# Accept user input
 if prompt := st.chat_input("What would you like to know?"):
-    # Add user message to chat history
     st.session_state.messages.append({"role": "user", "content": prompt})
-    # Display user message in chat message container
     with st.chat_message("user"):
         st.markdown(prompt)
-    
-    # Generate and display assistant response
     with st.chat_message("assistant"):
         with st.spinner("Thinking..."):
             response = generate_response(prompt)
             st.markdown(response)
-    
-    # Add assistant response to chat history
     st.session_state.messages.append({"role": "assistant", "content": response})
