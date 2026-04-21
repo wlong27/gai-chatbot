@@ -1,7 +1,7 @@
 import asyncio
 import streamlit as st
 from dotenv import load_dotenv
-from google.adk.agents import Agent
+from agents import planner_agent
 from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
@@ -11,16 +11,10 @@ load_dotenv()
 APP_NAME = "gai-chatbot"
 USER_ID = "user"
 
-agent = Agent(
-    name="chatbot",
-    model="gemini-2.0-flash",
-    instruction="You are a helpful assistant.",
-)
-
 session_service = InMemorySessionService()
-runner = Runner(agent=agent, app_name=APP_NAME, session_service=session_service)
+runner = Runner(agent=planner_agent, app_name=APP_NAME, session_service=session_service)
 
-st.title("💬 LLM Chatbot")
+st.title("✈️ AI Travel Planner")
 
 if "session_id" not in st.session_state:
     session = asyncio.run(session_service.create_session(app_name=APP_NAME, user_id=USER_ID))
